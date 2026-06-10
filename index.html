@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>서진이 렌즈비 미션</title>
+
+<!-- Firebase (구글 무료 데이터베이스) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   ★★★ 아빠가 딱 한 번 수정하는 곳 ★★★
+
+   Firebase 사이트에서 복사한 "구성(Config)" 값을
+   아래 따옴표 안에 붙여넣으세요.
+   (방법은 Claude가 알려준 안내 1단계 참고)
+
+   databaseURL 한 줄이 빠져 있으면 Firebase 콘솔의
+   Realtime Database 화면 상단에 있는 주소를 복사해
+   직접 추가하세요.
+   ════════════════════════════════════════════════════════════ */
+const firebaseConfig = {
+  apiKey: "AIzaSyCuae46xwusAw29F2WIX4ItS7DgU--5R4I",
+  authDomain: "seojin-d813b.firebaseapp.com",
+  databaseURL: "https://seojin-d813b-default-rtdb.firebaseio.com",
+  projectId: "seojin-d813b",
+  storageBucket: "seojin-d813b.firebasestorage.app",
+  messagingSenderId: "505832843444",
+  appId: "1:505832843444:web:151d07535c429619868fe1"
+};
+/* ════════════════════════════════════════════════════════════
+   수정은 여기까지! 아래는 건드리지 않아도 됩니다.
+   ════════════════════════════════════════════════════════════ */
+</script>
+
+<style>
+  :root{
+    --paper:#FAF8F3; --ink:#1E2A3A; --ink-soft:#5A6678; --line:#E6E1D6;
+    --orange:#FF6B35; --orange-soft:#FFF0E9;
+    --green:#2FA86B; --green-soft:#E9F6EF;
+    --blue:#3D7BD9; --blue-soft:#EBF2FC;
+    --purple:#8B5CF6; --purple-soft:#F1EBFE;
+    --card:#FFFFFF; --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--paper)}
+  body{font-family:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;
+    color:var(--ink);line-height:1.5}
+  .wrap{max-width:480px;margin:0 auto;padding:20px 16px 56px}
+
+  .top-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .eyebrow{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.14em;
+    color:var(--orange);border:1.5px solid var(--orange);border-radius:999px;
+    padding:3px 12px;margin-bottom:10px;background:var(--orange-soft)}
+  h1{font-size:24px;font-weight:800;letter-spacing:-.02em}
+  .sub{font-size:13px;color:var(--ink-soft);margin-top:4px}
+  .admin-toggle{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;
+    padding:7px 14px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;color:var(--ink-soft)}
+  .admin-toggle.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .admin-bar{margin-top:12px;background:var(--ink);color:#fff;border-radius:12px;
+    padding:9px 14px;font-size:12px;font-weight:700;
+    display:none;align-items:center;justify-content:space-between;gap:8px}
+  body.admin .admin-bar{display:flex}
+  .admin-bar span::before{content:'🔓 '}
+
+  .lens-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:24px 20px 20px;margin-top:18px;text-align:center;
+    box-shadow:0 2px 10px rgba(30,42,58,.05)}
+  .ring-box{position:relative;width:210px;height:210px;margin:0 auto}
+  .ring-box svg{transform:rotate(-90deg)}
+  .ring-bg{stroke:var(--line)}
+  .ring-fg{stroke:var(--orange);stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.22,1,.36,1)}
+  .ring-glint{position:absolute;top:34px;left:52px;width:34px;height:18px;border-radius:50%;
+    background:rgba(255,255,255,.85);transform:rotate(-30deg);pointer-events:none}
+  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .pct{font-size:38px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .pct small{font-size:18px;font-weight:700;color:var(--ink-soft)}
+  .ring-label{font-size:12px;color:var(--ink-soft);font-weight:600}
+
+  .money-row{display:flex;gap:10px;margin-top:18px}
+  .money{flex:1;border-radius:14px;padding:12px 8px;text-align:center}
+  .money .k{font-size:12px;font-weight:700;margin-bottom:2px}
+  .money .v{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .money.earned{background:var(--green-soft)} .money.earned .k{color:var(--green)}
+  .money.left{background:var(--orange-soft)}  .money.left .k{color:var(--orange)}
+  .money.goal{background:var(--blue-soft)}    .money.goal .k{color:var(--blue)}
+  .done-banner{display:none;margin-top:16px;padding:14px;border-radius:14px;
+    background:var(--green);color:#fff;font-weight:800;font-size:16px}
+
+  .sec-title{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 10px}
+  .sec-title h2{font-size:16px;font-weight:800;letter-spacing:-.01em}
+  .sec-title .hint{font-size:12px;color:var(--ink-soft)}
+
+  .chores{display:flex;flex-direction:column;gap:10px}
+  .chore-btn{display:flex;align-items:center;gap:14px;width:100%;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;cursor:pointer;text-align:left;
+    transition:transform .08s ease;font-family:inherit;color:inherit}
+  .chore-btn:active{transform:scale(.98)}
+  .chore-btn:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+  .chore-ico{width:46px;height:46px;border-radius:12px;flex:none;
+    display:flex;align-items:center;justify-content:center;font-size:24px}
+  .ico-recycle{background:var(--green-soft)} .ico-shoes{background:var(--blue-soft)}
+  .ico-food{background:var(--orange-soft)}   .ico-tutor{background:var(--purple-soft)}
+  .chore-info{flex:1;min-width:0}
+  .chore-name{font-size:15px;font-weight:800}
+  .chore-cond{font-size:12px;color:var(--ink-soft)}
+  .chore-amt{font-size:16px;font-weight:800;color:var(--orange);font-variant-numeric:tabular-nums;flex:none}
+  .chore-amt::before{content:'+'}
+  .amt-edit{display:none;flex:none;border:1px solid var(--line);background:var(--paper);
+    border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:14px;
+    align-items:center;justify-content:center;margin-left:2px}
+  body.admin .amt-edit{display:flex}
+  .week-done{display:inline-block;font-size:11px;font-weight:700;color:var(--green);
+    background:var(--green-soft);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+
+  .tutor-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;display:flex;flex-direction:column;gap:12px}
+  .tutor-head{display:flex;align-items:center;gap:14px}
+  .tutor-quick{display:flex;gap:8px}
+  .tq{flex:1;border:1px solid var(--line);background:var(--purple-soft);border-radius:10px;
+    padding:10px 0;font-family:inherit;font-size:13px;font-weight:800;color:var(--purple);cursor:pointer}
+  .tq:active{opacity:.8}
+  .tutor-custom{display:flex;gap:8px;align-items:center}
+  .tutor-custom input{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px;
+    font-family:inherit;font-size:14px;min-width:0}
+  .tutor-custom input:focus{outline:2px solid var(--purple);border-color:var(--purple)}
+  .tutor-custom .unit{font-size:13px;color:var(--ink-soft);font-weight:700;flex:none}
+  .tutor-custom button{flex:none;border:none;border-radius:10px;background:var(--purple);color:#fff;
+    font-family:inherit;font-weight:700;font-size:14px;padding:10px 16px;cursor:pointer}
+  .tutor-preview{font-size:12px;color:var(--ink-soft);text-align:right;min-height:18px}
+  .tutor-preview b{color:var(--purple)}
+
+  .bonus{background:var(--card);border:1px dashed var(--line);border-radius:var(--radius);
+    padding:14px 16px;display:flex;gap:8px}
+  .bonus input{border:1px solid var(--line);border-radius:10px;padding:10px;
+    font-family:inherit;font-size:14px;min-width:0}
+  .bonus input:focus{outline:2px solid var(--orange);border-color:var(--orange)}
+  #bonusName{flex:1.4} #bonusAmt{flex:1}
+  .bonus button{flex:none;border:none;border-radius:10px;background:var(--ink);color:#fff;
+    font-family:inherit;font-weight:700;font-size:14px;padding:0 16px;cursor:pointer}
+
+  .log{display:flex;flex-direction:column;gap:8px}
+  .day-head{font-size:12px;font-weight:800;color:var(--ink-soft);margin-top:8px;
+    display:flex;justify-content:space-between;align-items:baseline}
+  .day-head .day-sum{color:var(--green);font-variant-numeric:tabular-nums}
+  .entry{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:11px 14px;display:flex;align-items:center;gap:10px}
+  .entry .e-name{flex:1;font-size:14px;font-weight:600;min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .entry .e-time{font-size:11px;color:var(--ink-soft);flex:none}
+  .entry .e-amt{font-size:14px;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums;flex:none}
+  .entry .e-amt::before{content:'+'}
+  .e-del{display:none;flex:none;width:26px;height:26px;border-radius:8px;border:none;cursor:pointer;
+    background:transparent;color:#C2BBAE;font-size:15px;line-height:1;
+    align-items:center;justify-content:center}
+  body.admin .e-del{display:flex}
+  .e-del:active{background:#F3EFE6;color:var(--orange)}
+  .empty{text-align:center;color:var(--ink-soft);font-size:13px;
+    padding:26px 0;border:1px dashed var(--line);border-radius:var(--radius);background:var(--card)}
+
+  .admin-panel{display:none;margin-top:26px}
+  body.admin .admin-panel{display:block}
+  .admin-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;display:flex;flex-direction:column;gap:10px}
+  .admin-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    font-size:14px;font-weight:600}
+  .admin-row button{border:1px solid var(--line);background:var(--paper);border-radius:10px;
+    padding:8px 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
+  .admin-row button.danger{color:#D33;border-color:#F0C9C9;background:#FDF3F3}
+
+  .statusbar{display:flex;align-items:center;justify-content:space-between;
+    margin-top:24px;font-size:11px;color:var(--ink-soft)}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#C2BBAE;
+    margin-right:5px;vertical-align:0}
+  .dot.on{background:var(--green)}
+
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;font-size:14px;font-weight:700;
+    padding:11px 20px;border-radius:999px;opacity:0;pointer-events:none;
+    transition:all .25s ease;white-space:nowrap;z-index:50;
+    box-shadow:0 6px 20px rgba(30,42,58,.25)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* 설정 미완료 안내 */
+  #setupOverlay{position:fixed;inset:0;background:var(--paper);z-index:100;
+    display:none;align-items:center;justify-content:center;padding:24px;text-align:center}
+  #setupOverlay .box{max-width:380px;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);padding:28px 22px}
+  #setupOverlay h2{font-size:18px;font-weight:800;margin-bottom:10px}
+  #setupOverlay p{font-size:13px;color:var(--ink-soft);line-height:1.7}
+
+  .confetti{position:fixed;top:-12px;font-size:20px;z-index:60;pointer-events:none;
+    animation:fall 2.6s linear forwards}
+  @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.7}}
+  @media (prefers-reduced-motion: reduce){.ring-fg{transition:none}.confetti{display:none}}
+</style>
+</head>
+<body>
+
+<div id="setupOverlay">
+  <div class="box">
+    <h2>⚙️ 아직 설정이 필요해요</h2>
+    <p>이 파일을 메모장으로 열어 맨 위의<br><b>firebaseConfig</b> 부분에<br>Firebase에서 복사한 구성 값을<br>붙여넣은 뒤 다시 열어주세요.</p>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="top-row">
+    <div>
+      <span class="eyebrow">미션: 렌즈비 모으기</span>
+      <h1>서진이 집안일 적립 통장</h1>
+      <p class="sub">집안일을 끝내면 버튼을 눌러 기록해요.</p>
+    </div>
+    <button class="admin-toggle" id="adminBtn" onclick="toggleAdmin()">🔒 관리자</button>
+  </div>
+
+  <div class="admin-bar"><span>관리자 모드 — 금액 수정·기록 삭제가 가능합니다</span></div>
+
+  <div class="lens-card">
+    <div class="ring-box" aria-label="달성률">
+      <svg width="210" height="210" viewBox="0 0 210 210">
+        <circle class="ring-bg" cx="105" cy="105" r="92" fill="none" stroke-width="16"/>
+        <circle id="ringFg" class="ring-fg" cx="105" cy="105" r="92" fill="none" stroke-width="16"
+                stroke-dasharray="578" stroke-dashoffset="578"/>
+      </svg>
+      <div class="ring-glint"></div>
+      <div class="ring-center">
+        <div class="pct"><span id="pctNum">0</span><small>%</small></div>
+        <div class="ring-label">렌즈 다시 채우는 중</div>
+      </div>
+    </div>
+
+    <div class="money-row">
+      <div class="money earned"><div class="k">모은 돈</div><div class="v" id="earned">0원</div></div>
+      <div class="money left"><div class="k">남은 돈</div><div class="v" id="left">450,000원</div></div>
+      <div class="money goal"><div class="k">목표 <button class="amt-edit" style="width:22px;height:22px;font-size:11px" onclick="editGoal()" title="목표 수정">✎</button></div><div class="v" id="goalV">450,000원</div></div>
+    </div>
+
+    <div class="done-banner" id="doneBanner">🎉 미션 완료! 렌즈비를 모두 모았어요!</div>
+  </div>
+
+  <div class="sec-title">
+    <h2>오늘의 미션</h2>
+    <span class="hint">완료하면 한 번 탭!</span>
+  </div>
+  <div class="chores">
+    <button class="chore-btn" onclick="addChore('recycle')">
+      <span class="chore-ico ico-recycle">♻️</span>
+      <span class="chore-info">
+        <span class="chore-name">분리수거<span class="week-done" id="recycleBadge" style="display:none">이번 주 완료</span></span>
+        <span class="chore-cond">주 1회 인정</span>
+      </span>
+      <span class="chore-amt" id="amt-recycle">2,000원</span>
+      <span class="amt-edit" role="button" onclick="event.stopPropagation();editAmount('recycle')" title="금액 수정">✎</span>
+    </button>
+    <button class="chore-btn" onclick="addChore('shoes')">
+      <span class="chore-ico ico-shoes">👟</span>
+      <span class="chore-info">
+        <span class="chore-name">신발 정리</span>
+        <span class="chore-cond">건당 적립</span>
+      </span>
+      <span class="chore-amt" id="amt-shoes">500원</span>
+      <span class="amt-edit" role="button" onclick="event.stopPropagation();editAmount('shoes')" title="금액 수정">✎</span>
+    </button>
+    <button class="chore-btn" onclick="addChore('food')">
+      <span class="chore-ico ico-food">🗑️</span>
+      <span class="chore-info">
+        <span class="chore-name">음식물쓰레기 버리기</span>
+        <span class="chore-cond">건당 적립</span>
+      </span>
+      <span class="chore-amt" id="amt-food">1,000원</span>
+      <span class="amt-edit" role="button" onclick="event.stopPropagation();editAmount('food')" title="금액 수정">✎</span>
+    </button>
+  </div>
+
+  <div class="sec-title">
+    <h2>동생 과외</h2>
+    <span class="hint">10분에 <span id="tutorRate">1,000</span>원 <span class="amt-edit" role="button" style="vertical-align:-7px" onclick="editAmount('tutor')" title="단가 수정">✎</span></span>
+  </div>
+  <div class="tutor-card">
+    <div class="tutor-head">
+      <span class="chore-ico ico-tutor">📚</span>
+      <span class="chore-info">
+        <span class="chore-name">동생 공부 도와주기</span>
+        <span class="chore-cond">시간을 골라서 적립하세요</span>
+      </span>
+    </div>
+    <div class="tutor-quick">
+      <button class="tq" onclick="addTutor(10)">10분</button>
+      <button class="tq" onclick="addTutor(20)">20분</button>
+      <button class="tq" onclick="addTutor(30)">30분</button>
+      <button class="tq" onclick="addTutor(60)">1시간</button>
+    </div>
+    <div class="tutor-custom">
+      <input id="tutorMin" type="number" inputmode="numeric" placeholder="직접 입력" min="10" step="10" oninput="tutorPreview()">
+      <span class="unit">분</span>
+      <button onclick="addTutorCustom()">적립</button>
+    </div>
+    <div class="tutor-preview" id="tutorPv"></div>
+  </div>
+
+  <div class="sec-title">
+    <h2>특별 미션 적립</h2>
+    <span class="hint">아빠가 정하는 보너스</span>
+  </div>
+  <div class="bonus">
+    <input id="bonusName" type="text" placeholder="예: 세차 돕기" maxlength="20">
+    <input id="bonusAmt" type="number" inputmode="numeric" placeholder="금액" min="100" step="100">
+    <button onclick="addBonus()">적립</button>
+  </div>
+
+  <div class="sec-title">
+    <h2>적립 기록</h2>
+    <span class="hint" id="countHint"></span>
+  </div>
+  <div class="log" id="log">
+    <div class="empty">아직 기록이 없어요.<br>첫 미션을 완료하고 적립을 시작해 보세요!</div>
+  </div>
+
+  <div class="admin-panel">
+    <div class="sec-title"><h2>관리자 설정</h2><span class="hint">아빠 전용</span></div>
+    <div class="admin-card">
+      <div class="admin-row"><span>비밀번호 변경</span><button onclick="changePin()">변경</button></div>
+      <div class="admin-row"><span>기록 전체 초기화</span><button class="danger" onclick="resetAll()">초기화</button></div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span><span class="dot" id="connDot"></span><span id="syncMsg">연결 중…</span></span>
+    <span>실시간 자동 동기화</span>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const DEFAULT_CONF = {
+  goal: 450000,
+  pin: '0000',
+  amounts: { recycle:2000, shoes:500, food:1000, tutorPer10:1000 }
+};
+const CHORE_META = {
+  recycle:{label:'분리수거'},
+  shoes:  {label:'신발 정리'},
+  food:   {label:'음식물쓰레기 버리기'}
+};
+
+let entries = [];
+let conf = JSON.parse(JSON.stringify(DEFAULT_CONF));
+let isAdmin = false;
+let celebrated = false;
+let root = null;
+
+const fmt = n => n.toLocaleString('ko-KR') + '원';
+
+/* ── Firebase 연결 ── */
+function isConfigured(){
+  return firebaseConfig.apiKey && !firebaseConfig.apiKey.includes('여기에')
+      && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes('여기에');
+}
+function init(){
+  if(!isConfigured()){
+    document.getElementById('setupOverlay').style.display = 'flex';
+    return;
+  }
+  try{
+    firebase.initializeApp(firebaseConfig);
+  }catch(e){
+    document.getElementById('setupOverlay').style.display = 'flex';
+    return;
+  }
+  const db = firebase.database();
+  root = db.ref('lensFund');
+
+  // 적립 기록: 실시간 수신
+  root.child('entries').on('value', snap => {
+    const v = snap.val() || {};
+    entries = Object.entries(v).map(([key, e]) => ({ ...e, key }));
+    render();
+  }, err => toast('기록을 불러오지 못했어요'));
+
+  // 설정: 실시간 수신 (없으면 기본값으로 생성)
+  root.child('config').on('value', snap => {
+    const c = snap.val();
+    if(c){
+      conf = { ...DEFAULT_CONF, ...c, amounts:{ ...DEFAULT_CONF.amounts, ...(c.amounts||{}) } };
+    }else{
+      root.child('config').set(DEFAULT_CONF);
+      conf = JSON.parse(JSON.stringify(DEFAULT_CONF));
+    }
+    render();
+  });
+
+  // 연결 상태 표시
+  db.ref('.info/connected').on('value', snap => {
+    const on = snap.val() === true;
+    document.getElementById('connDot').classList.toggle('on', on);
+    document.getElementById('syncMsg').textContent = on ? '실시간 연결됨' : '연결 끊김 — 자동 재연결 중';
+  });
+}
+
+/* ── 관리자 모드 ── */
+function toggleAdmin(){
+  if(isAdmin){
+    isAdmin = false;
+    document.body.classList.remove('admin');
+    const b = document.getElementById('adminBtn');
+    b.textContent = '🔒 관리자'; b.classList.remove('on');
+    toast('관리자 모드를 종료했어요');
+    return;
+  }
+  const pin = prompt('관리자 비밀번호를 입력하세요 (처음이라면 0000)');
+  if(pin === null) return;
+  if(pin === conf.pin){
+    isAdmin = true;
+    document.body.classList.add('admin');
+    const b = document.getElementById('adminBtn');
+    b.textContent = '🔓 관리자 종료'; b.classList.add('on');
+    if(conf.pin === '0000') toast('비밀번호가 0000이에요. 설정에서 꼭 바꿔주세요!');
+    else toast('관리자 모드를 켰어요');
+  }else{
+    toast('비밀번호가 맞지 않아요');
+  }
+}
+function changePin(){
+  const p1 = prompt('새 비밀번호(숫자 4자리)를 입력하세요');
+  if(p1 === null) return;
+  if(!/^\d{4}$/.test(p1)){ toast('숫자 4자리로 입력해 주세요'); return; }
+  const p2 = prompt('한 번 더 입력해 주세요');
+  if(p2 !== p1){ toast('두 입력이 달라요. 다시 시도해 주세요'); return; }
+  conf.pin = p1;
+  root.child('config').set(conf);
+  toast('비밀번호를 변경했어요');
+}
+
+/* ── 금액/목표 수정 (관리자) ── */
+function editAmount(type){
+  if(!isAdmin){ toast('관리자 모드에서만 수정할 수 있어요'); return; }
+  const isTutor = type === 'tutor';
+  const cur = isTutor ? conf.amounts.tutorPer10 : conf.amounts[type];
+  const label = isTutor ? '동생 과외 10분당 금액' : CHORE_META[type].label + ' 금액';
+  const v = prompt(`${label}을 입력하세요 (현재 ${cur.toLocaleString('ko-KR')}원)`, cur);
+  if(v === null) return;
+  const n = parseInt(v, 10);
+  if(!n || n <= 0 || n > 100000){ toast('100,000원 이하 금액으로 입력해 주세요'); return; }
+  if(isTutor) conf.amounts.tutorPer10 = n; else conf.amounts[type] = n;
+  root.child('config').set(conf);
+  toast('금액을 변경했어요 (이후 적립부터 적용)');
+}
+function editGoal(){
+  if(!isAdmin){ toast('관리자 모드에서만 수정할 수 있어요'); return; }
+  const v = prompt(`목표 금액을 입력하세요 (현재 ${conf.goal.toLocaleString('ko-KR')}원)`, conf.goal);
+  if(v === null) return;
+  const n = parseInt(v, 10);
+  if(!n || n <= 0){ toast('금액을 확인해 주세요'); return; }
+  conf.goal = n;
+  root.child('config').set(conf);
+  toast('목표 금액을 변경했어요');
+}
+
+/* ── 주(월요일 시작) 계산 ── */
+function weekKey(ts){
+  const d = new Date(ts);
+  const day = (d.getDay() + 6) % 7;
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() - day);
+  return d.toISOString().slice(0,10);
+}
+function recycleDoneThisWeek(){
+  const wk = weekKey(Date.now());
+  return entries.some(e => e.type === 'recycle' && weekKey(e.ts) === wk);
+}
+
+/* ── 적립 ── */
+function pushEntry(type, label, amount){
+  if(!root){ toast('아직 연결되지 않았어요'); return; }
+  root.child('entries').push({ type, label, amount, ts: Date.now() })
+    .then(() => toast(`${label} +${amount.toLocaleString('ko-KR')}원 적립!`))
+    .catch(() => toast('저장에 실패했어요. 인터넷 연결을 확인해 주세요'));
+}
+function addChore(type){
+  if(type === 'recycle' && recycleDoneThisWeek()){
+    const ok = confirm('분리수거는 주 1회만 인정돼요.\n이번 주에 이미 적립했는데, 그래도 추가할까요?');
+    if(!ok) return;
+  }
+  pushEntry(type, CHORE_META[type].label, conf.amounts[type]);
+}
+function tutorCalc(min){ return Math.floor(min / 10) * conf.amounts.tutorPer10; }
+function addTutor(min){
+  const amt = tutorCalc(min);
+  if(amt <= 0){ toast('10분 단위로 적립돼요'); return; }
+  pushEntry('tutor', `동생 과외 ${min}분`, amt);
+}
+function tutorPreview(){
+  const min = parseInt(document.getElementById('tutorMin').value, 10);
+  const pv = document.getElementById('tutorPv');
+  if(!min || min < 10){ pv.innerHTML = ''; return; }
+  pv.innerHTML = `${Math.floor(min/10)*10}분 인정 → <b>+${tutorCalc(min).toLocaleString('ko-KR')}원</b>`;
+}
+function addTutorCustom(){
+  const min = parseInt(document.getElementById('tutorMin').value, 10);
+  if(!min || min < 10){ toast('10분 이상 입력해 주세요'); return; }
+  if(min > 600){ toast('한 번에 600분(10시간)까지 적립할 수 있어요'); return; }
+  addTutor(min);
+  document.getElementById('tutorMin').value = '';
+  tutorPreview();
+}
+function addBonus(){
+  const name = document.getElementById('bonusName').value.trim();
+  const amt  = parseInt(document.getElementById('bonusAmt').value, 10);
+  if(!name){ toast('미션 이름을 적어 주세요'); return; }
+  if(!amt || amt <= 0){ toast('금액을 확인해 주세요'); return; }
+  if(amt > 100000){ toast('한 번에 10만원까지 적립할 수 있어요'); return; }
+  document.getElementById('bonusName').value = '';
+  document.getElementById('bonusAmt').value = '';
+  pushEntry('bonus', name, amt);
+}
+
+/* ── 삭제/초기화 (관리자) ── */
+function delEntry(key){
+  if(!isAdmin){ toast('삭제는 관리자 모드에서만 가능해요'); return; }
+  const e = entries.find(x => x.key === key);
+  if(!e) return;
+  if(!confirm(`'${e.label} +${e.amount.toLocaleString('ko-KR')}원' 기록을 삭제할까요?`)) return;
+  root.child('entries/' + key).remove()
+    .then(() => toast('기록을 삭제했어요'))
+    .catch(() => toast('삭제에 실패했어요'));
+}
+function resetAll(){
+  if(!isAdmin) return;
+  if(!confirm('적립 기록을 전부 삭제할까요?\n이 작업은 되돌릴 수 없어요.')) return;
+  const pin = prompt('확인을 위해 관리자 비밀번호를 다시 입력하세요');
+  if(pin !== conf.pin){ toast('비밀번호가 맞지 않아요'); return; }
+  root.child('entries').remove()
+    .then(() => toast('모든 기록을 초기화했어요'))
+    .catch(() => toast('초기화에 실패했어요'));
+}
+
+/* ── 화면 그리기 ── */
+function render(){
+  const total = entries.reduce((s,e) => s + e.amount, 0);
+  const left  = Math.max(conf.goal - total, 0);
+  const pct   = Math.min(total / conf.goal * 100, 100);
+
+  document.getElementById('earned').textContent = fmt(total);
+  document.getElementById('left').textContent   = fmt(left);
+  document.getElementById('goalV').textContent  = fmt(conf.goal);
+  document.getElementById('pctNum').textContent = (pct >= 100 ? 100 : pct.toFixed(1));
+
+  document.getElementById('amt-recycle').textContent = fmt(conf.amounts.recycle);
+  document.getElementById('amt-shoes').textContent   = fmt(conf.amounts.shoes);
+  document.getElementById('amt-food').textContent    = fmt(conf.amounts.food);
+  document.getElementById('tutorRate').textContent   = conf.amounts.tutorPer10.toLocaleString('ko-KR');
+
+  const C = 2 * Math.PI * 92;
+  const ring = document.getElementById('ringFg');
+  ring.setAttribute('stroke-dasharray', C);
+  ring.setAttribute('stroke-dashoffset', C * (1 - pct/100));
+  ring.style.stroke = pct >= 100 ? 'var(--green)' : 'var(--orange)';
+
+  document.getElementById('recycleBadge').style.display = recycleDoneThisWeek() ? '' : 'none';
+  document.getElementById('doneBanner').style.display = total >= conf.goal ? 'block' : 'none';
+  if(total >= conf.goal && !celebrated){ celebrated = true; if(entries.length) confetti(); }
+
+  const log = document.getElementById('log');
+  document.getElementById('countHint').textContent = entries.length ? `총 ${entries.length}건` : '';
+  if(!entries.length){
+    log.innerHTML = '<div class="empty">아직 기록이 없어요.<br>첫 미션을 완료하고 적립을 시작해 보세요!</div>';
+    return;
+  }
+  const sorted = [...entries].sort((a,b) => b.ts - a.ts);
+  const groups = {};
+  sorted.forEach(e => {
+    const d = new Date(e.ts);
+    const k = `${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`;
+    (groups[k] = groups[k] || []).push(e);
+  });
+  let html = '';
+  for(const [day, list] of Object.entries(groups)){
+    const sum = list.reduce((s,e) => s + e.amount, 0);
+    html += `<div class="day-head"><span>${day}</span><span class="day-sum">+${sum.toLocaleString('ko-KR')}원</span></div>`;
+    html += list.map(e => {
+      const t = new Date(e.ts).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+      return `<div class="entry">
+        <span class="e-name">${esc(e.label)}</span>
+        <span class="e-time">${t}</span>
+        <span class="e-amt">${e.amount.toLocaleString('ko-KR')}원</span>
+        <button class="e-del" onclick="delEntry('${e.key}')" aria-label="삭제">✕</button>
+      </div>`;
+    }).join('');
+  }
+  log.innerHTML = html;
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ── 토스트 / 축하 ── */
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
+}
+function confetti(){
+  const em = ['🎉','👏','⭐','🏅','💰'];
+  for(let i = 0; i < 24; i++){
+    const s = document.createElement('span');
+    s.className = 'confetti';
+    s.textContent = em[i % em.length];
+    s.style.left = Math.random()*100 + 'vw';
+    s.style.animationDelay = (Math.random()*0.9) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 3600);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
